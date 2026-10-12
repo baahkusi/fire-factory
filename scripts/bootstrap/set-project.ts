@@ -525,8 +525,12 @@ export function configureRepository(
   if (fs.existsSync(deployWorkflowPath)) {
     let content = fs.readFileSync(deployWorkflowPath, "utf8");
     content = content.replace(
-      /(--project\s+\${{\s*secrets\.FIREBASE_PROJECT_ID\s*\|\|\s*')[^']+('\s*}})/g,
+      /(\${{\s*secrets\.FIREBASE_PROJECT_ID\s*\|\|\s*')[^']+('\s*}})/g,
       `$1${projectId}$2`
+    );
+    content = content.replace(
+      /(FB_FUNCTION_REGION:\s*)[^\r\n]*/g,
+      `$1${region}`
     );
     fs.writeFileSync(deployWorkflowPath, content, "utf8");
     modified.push(".github/workflows/deploy.yaml");

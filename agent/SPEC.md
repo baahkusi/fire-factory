@@ -278,6 +278,9 @@ proven by `npm run test:emulator` or by an invariant run that executed it.
 
 ## 9. Deploy
 
+- GitHub Actions (`deploy.yaml`) configures backend environment (`functions/.env`
+  from `BACKEND_ENV` secret or project defaults) and builds Cloud Functions
+  before deploying.
 - `firebase deploy --only functions` runs `functions/scripts/predeploy.sh`
   (eslint, then `tsc`) before upload.
 - Rules and indexes deploy separately.

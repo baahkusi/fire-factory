@@ -294,7 +294,7 @@ jobs:
 `;
 }
 
-export function generateDeployWorkflow(projectId: string): string {
+export function generateDeployWorkflow(projectId: string, region = "us-central1"): string {
   return `name: Deploy Firebase Backend
 
 on:
@@ -337,6 +337,12 @@ jobs:
     name: Deploy Rules & Functions
     needs: verify
     runs-on: ubuntu-latest
+    env:
+      FB_PROJECT_ID: \${{ secrets.FIREBASE_PROJECT_ID || '${projectId}' }}
+      FB_FUNCTION_REGION: ${region}
+      PUBLIC_SITE_URL: \${{ secrets.PUBLIC_SITE_URL || '' }}
+      ALLOWED_ORIGINS: \${{ secrets.ALLOWED_ORIGINS || '' }}
+      FB_STORAGE_BUCKET: \${{ secrets.FB_STORAGE_BUCKET || '' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -349,6 +355,23 @@ jobs:
 
       - name: Install root dependencies
         run: npm ci
+
+      - name: Configure backend environment
+        env:
+          BACKEND_ENV: \${{ secrets.BACKEND_ENV || secrets.FIREBASE_BACKEND_ENV }}
+        run: |
+          if [ -n "$BACKEND_ENV" ]; then
+            printf '%s\\n' "$BACKEND_ENV" > functions/.env
+          else
+            echo "FB_PROJECT_ID=$FB_PROJECT_ID" > functions/.env
+            echo "FB_FUNCTION_REGION=$FB_FUNCTION_REGION" >> functions/.env
+            echo "PUBLIC_SITE_URL=$PUBLIC_SITE_URL" >> functions/.env
+            echo "ALLOWED_ORIGINS=$ALLOWED_ORIGINS" >> functions/.env
+            echo "FB_STORAGE_BUCKET=\${FB_STORAGE_BUCKET:-\${FB_PROJECT_ID}.firebasestorage.app}" >> functions/.env
+          fi
+
+      - name: Build Cloud Functions
+        run: npm run build --workspace=functions
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -556,7 +579,7 @@ async function main() {
   fs.writeFileSync(ciPath, generateCiWorkflow(), "utf8");
   filesWritten.push(".github/workflows/ci.yaml");
   const deployPath = path.join(workflowsDir, "deploy.yaml");
-  fs.writeFileSync(deployPath, generateDeployWorkflow(projectId), "utf8");
+  fs.writeFileSync(deployPath, generateDeployWorkflow(projectId, region), "utf8");
   filesWritten.push(".github/workflows/deploy.yaml");
   const appHostingPath = path.join(REPO_ROOT, "frontend/apphosting.yaml");
   fs.writeFileSync(appHostingPath, generateAppHostingYaml(projectId, region, web), "utf8");

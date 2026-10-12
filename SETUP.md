@@ -93,7 +93,7 @@ npm run production-posture -- --api=https://<region>-<project>.cloudfunctions.ne
 
 ### 1. Automated (Continuous Deployment)
 Every push to GitHub `main` triggers:
-- **GitHub Actions (`deploy.yaml`):** Deploys Firestore rules, indexes, Storage rules, and Cloud Functions `api`.
+- **GitHub Actions (`deploy.yaml`):** Configures backend environment (from `BACKEND_ENV` secret or project defaults), builds Cloud Functions, and deploys Firestore rules, indexes, Storage rules, and Cloud Functions `api`.
 - **Firebase App Hosting:** Automatically builds and deploys `frontend/`.
 
 ### 2. Manual CLI Deploy
