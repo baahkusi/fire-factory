@@ -283,14 +283,11 @@ jobs:
       - name: Install frontend dependencies
         run: npm --prefix frontend ci
 
-      - name: Run lint
-        run: npm run lint
+      - name: Run verify (arch, lint, typecheck, test)
+        run: npm run verify
 
-      - name: Run typecheck
-        run: npm run typecheck
-
-      - name: Run unit tests
-        run: npm test
+      - name: Run production build
+        run: npm run build
 `;
 }
 
@@ -329,9 +326,8 @@ jobs:
 
       - name: Run checks
         run: |
-          npm run lint
-          npm run typecheck
-          npm test
+          npm run verify
+          npm run build
 
   deploy:
     name: Deploy Rules & Functions

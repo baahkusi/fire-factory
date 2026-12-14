@@ -47,22 +47,56 @@ describe("errors and sanitizing", () => {
 });
 
 describe("production safety", () => {
-  it("refuses the memory store when NODE_ENV is production", () => {
-    const previousNode = process.env.NODE_ENV;
-    const previousStore = process.env.USE_MEMORY_STORE;
-    const previousEmulator = process.env.FUNCTIONS_EMULATOR;
-    process.env.NODE_ENV = "production";
-    process.env.USE_MEMORY_STORE = "1";
-    delete process.env.FUNCTIONS_EMULATOR;
-
-    expect(() => assertProductionSafety()).toThrow(/USE_MEMORY_STORE/);
-
-    process.env.NODE_ENV = previousNode;
-    process.env.USE_MEMORY_STORE = previousStore;
-    if (previousEmulator === undefined) {
-      delete process.env.FUNCTIONS_EMULATOR;
-    } else {
-      process.env.FUNCTIONS_EMULATOR = previousEmulator;
+  function withEnv(
+    overrides: Record<string, string | undefined>,
+    fn: () => void
+  ): void {
+    const previous: Record<string, string | undefined> = {};
+    for (const key of Object.keys(overrides)) {
+      previous[key] = process.env[key];
+      const next = overrides[key];
+      if (next === undefined) delete process.env[key];
+      else process.env[key] = next;
     }
+    try {
+      fn();
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  }
+
+  it("refuses the memory store when NODE_ENV is production", () => {
+    withEnv(
+      {NODE_ENV: "production", USE_MEMORY_STORE: "1", FUNCTIONS_EMULATOR: undefined},
+      () => {
+        expect(() => assertProductionSafety()).toThrow(/USE_MEMORY_STORE/);
+      }
+    );
+  });
+
+  it("refuses ALLOW_TEST_AUTH when NODE_ENV is production", () => {
+    withEnv(
+      {NODE_ENV: "production", ALLOW_TEST_AUTH: "1", FUNCTIONS_EMULATOR: undefined},
+      () => {
+        expect(() => assertProductionSafety()).toThrow(/ALLOW_TEST_AUTH/);
+      }
+    );
+  });
+
+  it("allows emulator runtime when FUNCTIONS_EMULATOR=true", () => {
+    withEnv(
+      {
+        NODE_ENV: "production",
+        USE_MEMORY_STORE: "1",
+        ALLOW_TEST_AUTH: "1",
+        FUNCTIONS_EMULATOR: "true",
+      },
+      () => {
+        expect(() => assertProductionSafety()).not.toThrow();
+      }
+    );
   });
 });

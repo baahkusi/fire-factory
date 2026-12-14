@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import type {NextFunction, Request, Response} from "express";
 import {z} from "zod";
 import {
@@ -13,10 +14,27 @@ import {findStaffByEmail} from "./stores/staff";
 import {PRIVILEGED_ROLES, ROLES, type Role, type StaffGrant} from "./types/domain";
 
 export interface AuthedRequest extends Request {
+  requestId?: string;
   user?: {
     uid: string;
     email?: string;
     roles: Role[];
+  };
+}
+
+/**
+ * Wrap an async Express 4 route handler so rejected promises forward to
+ * errorHandler instead of hanging the request.
+ */
+export function asyncHandler(
+  handler: (request: AuthedRequest, response: Response) => Promise<void>
+) {
+  return (
+    request: AuthedRequest,
+    response: Response,
+    next: NextFunction
+  ): void => {
+    Promise.resolve(handler(request, response)).catch(next);
   };
 }
 
@@ -66,10 +84,17 @@ export function allowTestAuth(): boolean {
 }
 
 export const requestContext = (
-  _request: Request,
+  request: AuthedRequest,
   response: Response,
   next: NextFunction
 ): void => {
+  const incoming = request.header("x-request-id")?.trim();
+  const requestId =
+    incoming && /^[a-zA-Z0-9._-]{1,64}$/.test(incoming) ?
+      incoming :
+      randomUUID();
+  request.requestId = requestId;
+  response.setHeader("x-request-id", requestId);
   response.setHeader("x-content-type-options", "nosniff");
   next();
 };
@@ -192,7 +217,7 @@ export function requireRole(...allowed: Role[]) {
 
 export function errorHandler(
   error: unknown,
-  _request: Request,
+  request: AuthedRequest,
   response: Response,
   next: NextFunction
 ): void {
@@ -210,7 +235,10 @@ export function errorHandler(
     return;
   }
   // eslint-disable-next-line no-console
-  console.error(error);
+  console.error(
+    `[requestId=${request.requestId ?? "unknown"}]`,
+    error
+  );
 
   let raw = "";
   if (error && typeof error === "object" && "message" in error) {

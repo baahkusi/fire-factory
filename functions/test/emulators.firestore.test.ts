@@ -64,14 +64,50 @@ describe.skipIf(!emulatorHost)("Firestore rules", () => {
         displayName: "A",
         roles: ["member"],
       });
+      await context.firestore().doc("staff/a@example.com").set({
+        email: "a@example.com",
+        roles: ["admin"],
+        active: true,
+        displayName: "A",
+      });
+      await context.firestore().doc("audit/entry-1").set({
+        id: "entry-1",
+        actorUid: "user-1",
+        action: "profile.display_name_updated",
+        target: "profiles/user-1",
+        at: "2026-01-01T00:00:00.000Z",
+      });
     });
 
+    // Unauthenticated callers are denied everywhere
+    const anon = testEnv.unauthenticatedContext().firestore();
+    await assertFails(anon.doc("profiles/user-1").get());
+    await assertFails(anon.doc("staff/a@example.com").get());
+    await assertFails(anon.doc("audit/entry-1").get());
+
+    // Self may read own profile, never write
     const self = testEnv.authenticatedContext("user-1").firestore();
     await assertSucceeds(self.doc("profiles/user-1").get());
     await assertFails(self.doc("profiles/user-1").set({displayName: "nope"}));
+    await assertFails(self.doc("audit/entry-1").get());
+    await assertFails(self.doc("audit/entry-2").set({action: "spoof"}));
 
+    // Stranger cannot read other profiles, staff, or unlisted collections (INV-011)
     const stranger = testEnv.authenticatedContext("user-2").firestore();
     await assertFails(stranger.doc("profiles/user-1").get());
     await assertFails(stranger.doc("staff/a@example.com").get());
+    await assertFails(stranger.doc("unlisted/doc-1").get());
+    await assertFails(stranger.doc("unlisted/doc-1").set({ok: true}));
+
+    // Privileged token may read profiles & staff, never write, never read audit
+    const admin = testEnv
+      .authenticatedContext("admin-1", {roles: ["admin"]})
+      .firestore();
+    await assertSucceeds(admin.doc("profiles/user-1").get());
+    await assertSucceeds(admin.doc("staff/a@example.com").get());
+    await assertFails(admin.doc("profiles/user-1").set({displayName: "nope"}));
+    await assertFails(admin.doc("staff/a@example.com").set({active: false}));
+    await assertFails(admin.doc("audit/entry-1").get());
+    await assertFails(admin.doc("audit/entry-2").set({action: "spoof"}));
   });
 });

@@ -38,7 +38,25 @@ export async function apiFetch<T>(
   }
   const response = await fetch(`${apiBaseUrl()}${path}`, {...init, headers});
   const text = await response.text();
-  const payload = text ? JSON.parse(text) as {error?: {code?: string; message?: string}} : {};
+  let payload: {error?: {code?: string; message?: string}} = {};
+  if (text) {
+    try {
+      payload = JSON.parse(text) as {error?: {code?: string; message?: string}};
+    } catch {
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          "internal",
+          response.statusText || `Request failed with status ${response.status}.`
+        );
+      }
+      throw new ApiError(
+        response.status,
+        "internal",
+        "Unexpected non-JSON response from API."
+      );
+    }
+  }
   if (!response.ok) {
     throw new ApiError(
       response.status,

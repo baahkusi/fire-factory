@@ -37,6 +37,9 @@ What you get on day one:
 ├── GETTING_STARTED.md        # Fork, then write the product spec
 ├── SETUP.md                  # Local install and run
 ├── AGENTS.md                 # Agent entry → agent/AGENTS.md
+├── CLAUDE.md                 # Claude Code pointer → AGENTS.md
+├── .editorconfig             # Shared formatting defaults
+├── .github/                  # CI/deploy workflows + copilot-instructions.md
 ├── package.json              # root scripts; workspaces = functions + scripts
 ├── firebase.json             # Firebase + emulator ports
 ├── firestore.rules           # Deny by default; profile read for self
@@ -46,7 +49,7 @@ What you get on day one:
 ├── frontend/                 # Next.js shell (own package-lock)
 ├── functions/                # Express API on Cloud Functions v2
 │   └── src/                  # routes, controllers, stores, providers
-├── scripts/                  # set-project, setup-github, create-admin, production posture
+├── scripts/                  # set-project, setup-github, create-admin, verify (check:arch, status, posture)
 └── agent/                    # SPEC, PLAN, INVARIANTS, TEST
 ```
 
@@ -65,7 +68,9 @@ What you get on day one:
 
 ```bash
 npm run install:all
-npm test && npm run lint && npm run typecheck
+npm run status                  # Project, spec slot, plan step, invariants
+npm run verify                  # check:arch + lint + typecheck + unit tests
+npm run verify:full             # verify + frontend & functions builds
 npm run dev                     # Next.js + in-memory API
 npm run emulators:up && npm run test:emulator && npm run emulators:down
 ```

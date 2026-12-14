@@ -267,8 +267,11 @@ See `agent/INVARIANTS.md` for the register. The load-bearing ones:
 
 | Command | Proves |
 |---------|--------|
-| `npm test` | Health shape, session, role resolution, sanitizing, production guard. Frontend config. |
-| `npm run test:emulator` | Admin SDK round-trip and Firestore rules (self read, no client write, no stranger read). |
+| `npm run status` | Project binding, `SPEC.md §1.4` state, `PLAN.md` phase/next step, active invariants, local env readiness. |
+| `npm run check:arch` | Static enforcement of `INV-008`, `INV-012`, layer boundaries, rules hygiene, and agent-pack links. |
+| `npm run verify` | Runs `check:arch`, `lint`, `typecheck`, and `test` in one command. |
+| `npm test` | Health shape, request ID, CORS, session, role resolution, sanitizing, production guard, frontend API/config/theme, scripts. |
+| `npm run test:emulator` | Admin SDK round-trip, Firestore rules matrix (`INV-006`, `INV-011`), and Storage rules matrix (`INV-007`). |
 | `npm run lint` / `npm run typecheck` | Functions, scripts, frontend. |
 | `npm run production-posture -- --api=URL` | Deployed health store is `firestore`. |
 

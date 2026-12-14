@@ -24,14 +24,17 @@ not an empty pack.
 ## Quick start
 
 1. Read this file.
-2. Read the relevant `agent/SPEC.md` sections.
-3. Check **phase** on `agent/PLAN.md`:
+2. Run `npm run status` (or `npm run status -- --json`) to inspect project
+   binding, whether `SPEC.md §1.4` is filled, `PLAN.md` phase/next step, and
+   invariant status in one call.
+3. Read the relevant `agent/SPEC.md` sections.
+4. Check **phase** on `agent/PLAN.md`:
    - **Build:** current step in `PLAN.md` + the `implementation/` note.
    - **Maintenance:** only after the human declares it. See
      [maintenance/README.md](./maintenance/README.md).
-4. If the human says **run invariants**: follow [INVARIANTS.md](./INVARIANTS.md)
+5. If the human says **run invariants**: follow [INVARIANTS.md](./INVARIANTS.md)
    only.
-5. `README.md` is use case and layout. `SETUP.md` is how to run it.
+6. `README.md` is use case and layout. `SETUP.md` is how to run it.
 
 ## Authority
 
@@ -59,6 +62,13 @@ For product meaning, the SPEC wins. For layout, the tree wins.
   not leak into domain types or API responses.
 - `USE_MEMORY_STORE=1` and the `x-test-user` header exist for tests and
   `npm run dev`. Production must refuse the memory store.
+- Wrap every async Express route with `asyncHandler` from
+  `functions/src/middlewares.ts` so rejected promises reach `errorHandler`.
+- Run `npm run verify` (`check:arch` + `lint` + `typecheck` + `test`) as your
+  default inner loop before handing back work; run `npm run verify:full` when
+  touching Next.js pages, routing, or build config.
+- Pass non-interactive flags to bootstrap scripts (e.g.
+  `--project=... --files-only`, `--yes`) so agent runs never hang on prompts.
 - Do not add a product feature that the SPEC does not describe.
 - Invariant procedure lives only in `INVARIANTS.md`. Invariant runs are not
   a substitute for `npm test`.
@@ -66,16 +76,20 @@ For product meaning, the SPEC wins. For layout, the tree wins.
 
 ## Implementation order inside a plan step
 
-1. Data definitions (rules, indexes, collection shapes).
-2. Domain types.
-3. Stores.
-4. Provider adapters.
-5. Controllers / workflows.
-6. Routes and web surfaces.
-7. Write or update tests (`TEST.md` and the step's Tests checklist).
-8. After the human approves the step, reconcile `INVARIANTS.md` once for
-   that step.
-9. Run invariants only when asked.
+Build each vertical slice bottom-up, following the existing skeleton exemplars:
+
+| Order | Layer | Files to update | Reference exemplar |
+|-------|-------|-----------------|--------------------|
+| 1 | Data & rules | `firestore.rules`, `firestore.indexes.json`, `storage.rules` | `firestore.rules` |
+| 2 | Domain types | `functions/src/types/domain.ts` (pure TS, no vendor SDKs) | `functions/src/types/domain.ts` |
+| 3 | Validators | `functions/src/validators/` (Zod schemas) | `functions/src/validators/index.ts` |
+| 4 | Stores | `functions/src/stores/memory.ts` + `functions/src/stores/<entity>.ts` | `functions/src/stores/profiles.ts` |
+| 5 | Providers | `functions/src/providers/` (external HTTP / SDK adapters) | `functions/src/providers/firebase.ts` |
+| 6 | Controllers | `functions/src/controllers/<entity>.ts` | `functions/src/controllers/session.ts` |
+| 7 | Routes & web | `functions/src/routes/<entity>.ts` (using `asyncHandler`), `routes/index.ts`, `frontend/lib/api.ts`, `frontend/app/` | `functions/src/routes/session.ts` |
+| 8 | Tests | `functions/test/` (using `test/helpers.ts`), `frontend/test/`, `agent/TEST.md` | `functions/test/session.test.ts` |
+| 9 | Verify | Run `npm run verify` (and `npm run test:emulator` if rules/Admin SDK changed) | — |
+| 10 | Post-approval | After the human approves the step, reconcile `INVARIANTS.md` once for that step. Run invariants only when asked. | `agent/INVARIANTS.md` |
 
 ## When to stop and ask
 

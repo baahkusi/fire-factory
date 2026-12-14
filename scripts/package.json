@@ -4,12 +4,14 @@
   "version": "0.1.0",
   "scripts": {
     "lint": "tsc --noEmit",
+    "check:arch": "ts-node verify/architecture-check.ts",
+    "status": "ts-node verify/agent-status.ts",
     "create-admin": "ts-node bootstrap/create-admin.ts",
     "production-posture": "ts-node verify/production-posture.ts",
     "set-project": "ts-node bootstrap/set-project.ts",
     "setup-github": "ts-node bootstrap/setup-github.ts",
     "provision": "ts-node bootstrap/provision-firebase.ts",
-    "test": "node --require ts-node/register/transpile-only --test bootstrap/provision-firebase.test.ts",
+    "test": "node --require ts-node/register/transpile-only --test bootstrap/*.test.ts verify/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

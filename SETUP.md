@@ -62,6 +62,10 @@ npm run emulators:down        # Stop emulators
 
 Run these commands before pushing code:
 ```bash
+npm run status                # One-command snapshot of project, SPEC §1.4, PLAN phase, invariants
+npm run verify                # Architecture guardrails + lint + typecheck + unit tests
+npm run verify:full           # verify + production builds (frontend Next.js + functions)
+npm run check:arch            # Static architecture, layer, security-rule, and agent-pack checks
 npm test                      # Unit tests (memory store)
 npm run lint                  # Lint checks across frontend, functions, scripts
 npm run typecheck             # TypeScript typecheck across all workspaces

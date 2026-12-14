@@ -3,9 +3,9 @@ import {beforeEach, describe, expect, it} from "vitest";
 import app from "../src/app";
 import {listAudit} from "../src/stores/audit";
 import {resetMemoryStore} from "../src/stores/memory";
-import {upsertStaff} from "../src/stores/staff";
+import {asMember, seedStaff, testUserHeader} from "./helpers";
 
-const member = "user-1|ada@example.com|member";
+const member = asMember("user-1", "ada@example.com");
 
 describe("session and roles", () => {
   beforeEach(() => {
@@ -38,12 +38,11 @@ describe("session and roles", () => {
   });
 
   it("lets an active staff grant override a member claim", async () => {
-    await upsertStaff({
+    await seedStaff({
       email: "ada@example.com",
       roles: ["admin"],
       active: true,
       displayName: "Ada",
-      updatedAt: new Date().toISOString(),
     });
 
     const response = await request(app)
@@ -55,28 +54,26 @@ describe("session and roles", () => {
   });
 
   it("forces member when the staff grant is inactive", async () => {
-    await upsertStaff({
+    await seedStaff({
       email: "ada@example.com",
       roles: ["admin"],
       active: false,
       displayName: "Ada",
-      updatedAt: new Date().toISOString(),
     });
 
     const response = await request(app)
       .get("/api/session")
-      .set("x-test-user", "user-1|ada@example.com|admin");
+      .set("x-test-user", testUserHeader({uid: "user-1", email: "ada@example.com", roles: ["admin"]}));
 
     expect(response.body.roles).toEqual(["member"]);
   });
 
   it("hides the staff directory from members and shows it to admins", async () => {
-    await upsertStaff({
+    await seedStaff({
       email: "boss@example.com",
       roles: ["admin"],
       active: true,
       displayName: "Boss",
-      updatedAt: new Date().toISOString(),
     });
 
     const denied = await request(app)
@@ -86,11 +83,25 @@ describe("session and roles", () => {
 
     const allowed = await request(app)
       .get("/api/admin/staff")
-      .set("x-test-user", "admin-1|boss@example.com|member");
+      .set("x-test-user", asMember("admin-1", "boss@example.com"));
     expect(allowed.status).toBe(200);
     expect(allowed.body.staff).toEqual([
       expect.objectContaining({email: "boss@example.com", roles: ["admin"]}),
     ]);
+  });
+
+  it("rejects x-test-user with 401 when NODE_ENV is not test (INV-003)", async () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "development";
+    try {
+      const response = await request(app)
+        .get("/api/session")
+        .set("x-test-user", member);
+      expect(response.status).toBe(401);
+      expect(response.body.error.code).toBe("unauthenticated");
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
   });
 
   it("rejects an empty display name", async () => {

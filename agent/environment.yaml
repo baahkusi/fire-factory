@@ -46,6 +46,10 @@ services:
 
 commands:
   install: "npm install && npm --prefix frontend install"
+  status: "npm run status"
+  check_arch: "npm run check:arch"
+  verify: "npm run verify"
+  verify_full: "npm run verify:full"
   build: "npm run build"
   dev: "npm run dev"
   dev_api: "npm run dev:api"

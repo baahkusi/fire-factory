@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import {rateLimit} from "express-rate-limit";
 import {AppConfig, isAllowedOrigin} from "./config";
+import {AppError} from "./error";
 import {errorHandler, requestContext, sanitizeRequestMiddleware} from "./middlewares";
 import {apiRouter} from "./routes";
 import {useMemoryStore} from "./stores/memory";
@@ -16,7 +17,7 @@ app.use(
       if (isAllowedOrigin(origin)) {
         callback(null, true);
       } else {
-        callback(new Error("CORS origin not allowed"));
+        callback(new AppError("forbidden", "Origin not allowed.", 403));
       }
     },
     credentials: true,
